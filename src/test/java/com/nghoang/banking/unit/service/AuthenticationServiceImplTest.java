@@ -12,7 +12,7 @@ import com.nghoang.banking.exception.ErrorCode;
 import com.nghoang.banking.repository.InvalidatedTokenRepository;
 import com.nghoang.banking.repository.UserRepository;
 import com.nghoang.banking.service.impl.AuthenticationServiceImpl;
-import com.nghoang.banking.service.impl.EmailService;
+import com.nghoang.banking.service.EmailService;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jwt.SignedJWT;
 import lombok.AccessLevel;
@@ -79,27 +79,27 @@ public class AuthenticationServiceImplTest {
 
     @Test
     void test_login_userNotExisted() {
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.empty());
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.empty());
 
         AppException appException = assertThrows(AppException.class, () -> authenticationService.login(loginRequest));
 
         assertEquals(ErrorCode.USER_NOT_EXISTED, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmail(loginRequest.getEmail());
+        verify(userRepository, times(1)).findByEmail(loginRequest.getEmail());
         verify(passwordEncoder, never()).matches(any(), any());
         verify(emailService, never()).sendEmail(any());
     }
 
     @Test
     void test_login_wrongPassword() {
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(false);
 
         AppException appException = assertThrows(AppException.class, () -> authenticationService.login(loginRequest));
 
         assertEquals(ErrorCode.UNAUTHENTICATED, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmail(loginRequest.getEmail());
+        verify(userRepository, times(1)).findByEmail(loginRequest.getEmail());
         verify(passwordEncoder, times(1)).matches(loginRequest.getPassword(), user.getPassword());
         verify(emailService, never()).sendEmail(any());
 
@@ -107,21 +107,21 @@ public class AuthenticationServiceImplTest {
 
     @Test
     void test_login_success() throws JOSEException {
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(true);
         AuthenticationResponse response = authenticationService.login(loginRequest);
 
         assertNotNull(response.getToken());
         assertTrue(response.isAuthenticated());
 
-        verify(userRepository, times(1)).findUserByEmail(loginRequest.getEmail());
+        verify(userRepository, times(1)).findByEmail(loginRequest.getEmail());
         verify(passwordEncoder, times(1)).matches(loginRequest.getPassword(), user.getPassword());
         verify(emailService, times(1)).sendEmail(any(EmailDetails.class));
     }
 
     @Test
     void test_login_emailSendFailureShouldNotBlockLogin() throws JOSEException {
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(true);
         doThrow(new RuntimeException()).when(emailService).sendEmail(any(EmailDetails.class));
 
@@ -130,7 +130,7 @@ public class AuthenticationServiceImplTest {
         assertNotNull(response.getToken());
         assertTrue(response.isAuthenticated());
 
-        verify(userRepository, times(1)).findUserByEmail(loginRequest.getEmail());
+        verify(userRepository, times(1)).findByEmail(loginRequest.getEmail());
         verify(passwordEncoder, times(1)).matches(loginRequest.getPassword(), user.getPassword());
         verify(emailService, times(1)).sendEmail(any(EmailDetails.class));
     }
@@ -153,7 +153,7 @@ public class AuthenticationServiceImplTest {
     @Test
     void test_introspect_tokenExpired() throws JOSEException {
         ReflectionTestUtils.setField(authenticationService, "EXPIRATION_DURATION", -1L);
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(true);
 
         String expiredToken = authenticationService.login(loginRequest).getToken();
@@ -168,7 +168,7 @@ public class AuthenticationServiceImplTest {
 
     @Test
     void test_introspect_tokenInvalidated() throws JOSEException, ParseException {
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(true);
         String validToken = authenticationService.login(loginRequest).getToken();
 
@@ -184,7 +184,7 @@ public class AuthenticationServiceImplTest {
 
     @Test
     void test_introspect_success() throws JOSEException, ParseException {
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(true);
         String validToken = authenticationService.login(loginRequest).getToken();
 
@@ -210,7 +210,7 @@ public class AuthenticationServiceImplTest {
     @Test
     void test_logout_expiredToken() throws JOSEException, ParseException {
         ReflectionTestUtils.setField(authenticationService, "EXPIRATION_DURATION", -1L);
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(true);
         String expiredToken = authenticationService.login(loginRequest).getToken();
 
@@ -227,7 +227,7 @@ public class AuthenticationServiceImplTest {
 
     @Test
     void test_logout_success() throws JOSEException, ParseException {
-        when(userRepository.findUserByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(loginRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(true);
         String token = authenticationService.login(loginRequest).getToken();
         logoutRequest.setToken(token);

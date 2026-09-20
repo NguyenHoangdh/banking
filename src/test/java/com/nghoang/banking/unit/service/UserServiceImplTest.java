@@ -12,7 +12,7 @@ import com.nghoang.banking.exception.ErrorCode;
 import com.nghoang.banking.mapper.UserMapper;
 import com.nghoang.banking.repository.RoleRepository;
 import com.nghoang.banking.repository.UserRepository;
-import com.nghoang.banking.service.impl.TransactionService;
+import com.nghoang.banking.service.TransactionService;
 import com.nghoang.banking.service.impl.UserServiceImpl;
 import com.nghoang.banking.utils.AccountUtils;
 import lombok.AccessLevel;
@@ -236,13 +236,13 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(userUpdateRequest.getEmail());
-        when(userRepository.findUserByEmailWithLock(userUpdateRequest.getEmail())).thenReturn(Optional.empty());
+        when(userRepository.findByEmailWithLock(userUpdateRequest.getEmail())).thenReturn(Optional.empty());
 
         AppException appException = assertThrows(AppException.class,() -> userService.updateAccount(userUpdateRequest));
 
         assertEquals(ErrorCode.USER_NOT_EXISTED, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmailWithLock(userUpdateRequest.getEmail());
+        verify(userRepository, times(1)).findByEmailWithLock(userUpdateRequest.getEmail());
         verify(userRepository, never()).save(any());
         verify(userMapper, never()).updateUser(any(), any());
         verify(applicationEventPublisher, never()).publishEvent(any());
@@ -257,7 +257,7 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(userUpdateRequest.getEmail());
-        when(userRepository.findUserByEmailWithLock(userUpdateRequest.getEmail())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock(userUpdateRequest.getEmail())).thenReturn(Optional.of(user));
         when(passwordEncoder.encode(userUpdateRequest.getPassword())).thenReturn("123123123");
         when(userRepository.save(user)).thenReturn(user);
 
@@ -266,7 +266,7 @@ public class UserServiceImplTest {
         assertEquals(AccountUtils.UPDATE_USER_SUCCESSFUL_CODE, bankResponse.getCode());
         assertEquals("A Lê", bankResponse.getAccountInfo().getAccountName());
 
-        verify(userRepository, times(1)).findUserByEmailWithLock(userUpdateRequest.getEmail());
+        verify(userRepository, times(1)).findByEmailWithLock(userUpdateRequest.getEmail());
         verify(userRepository, times(1)).save(user);
         verify(userMapper, times(1)).updateUser(user, userUpdateRequest);
         verify(passwordEncoder, times(1)).encode(userUpdateRequest.getPassword());
@@ -279,7 +279,7 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(userUpdateRequest.getEmail());
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
 
         BankResponse bankResponse = userService.updateAccount(userUpdateRequest);
@@ -287,7 +287,7 @@ public class UserServiceImplTest {
         assertEquals(AccountUtils.UPDATE_USER_SUCCESSFUL_CODE, bankResponse.getCode());
         assertEquals("A Lê", bankResponse.getAccountInfo().getAccountName());
         assertEquals("123123aaa", user.getPassword());
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, times(1)).save(user);
         verify(userMapper, times(1)).updateUser(user, userUpdateRequest);
         verify(passwordEncoder, never()).encode(any());
@@ -301,7 +301,7 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn(userUpdateRequest.getEmail());
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
 
         BankResponse bankResponse = userService.updateAccount(userUpdateRequest);
@@ -309,7 +309,7 @@ public class UserServiceImplTest {
         assertEquals(AccountUtils.UPDATE_USER_SUCCESSFUL_CODE, bankResponse.getCode());
         assertEquals("A Lê", bankResponse.getAccountInfo().getAccountName());
         assertEquals("123123aaa", user.getPassword());
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, times(1)).save(user);
         verify(userMapper, times(1)).updateUser(user, userUpdateRequest);
         verify(passwordEncoder, never()).encode(any());
@@ -326,13 +326,13 @@ public class UserServiceImplTest {
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
 
-        when(userRepository.findUserByEmail("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail("lea@gmail.com")).thenReturn(Optional.of(user));
 
         AppException exception = assertThrows(AppException.class, () -> userService.balanceEnquiry());
 
         assertEquals(ErrorCode.ACCOUNT_NOT_ACTIVE, exception.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmail("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmail("lea@gmail.com");
         verify(userRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
     }
@@ -344,13 +344,13 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmail("lea@gmail.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("lea@gmail.com")).thenReturn(Optional.empty());
 
         AppException appException = assertThrows(AppException.class, () -> userService.balanceEnquiry());
 
         assertEquals(ErrorCode.USER_NOT_EXISTED, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmail("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmail("lea@gmail.com");
         verify(userRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
     }
@@ -362,14 +362,14 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmail("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail("lea@gmail.com")).thenReturn(Optional.of(user));
 
         BankResponse response = userService.balanceEnquiry();
 
         assertEquals(AccountUtils.ACCOUNT_FOUND_CODE, response.getCode());
         assertEquals("A Lê", response.getAccountInfo().getAccountName());
 
-        verify(userRepository, times(1)).findUserByEmail("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmail("lea@gmail.com");
         verify(userRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
     }
@@ -547,7 +547,7 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.empty());
 
         AppException exception = assertThrows(AppException.class, () ->userService.transfer(transferRequest));
 
@@ -555,7 +555,7 @@ public class UserServiceImplTest {
 
         verify(transactionService, never()).saveTransaction(any());
         verify(userRepository, never()).save(any());
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(applicationEventPublisher, never()).publishEvent(any());
     }
 
@@ -567,13 +567,13 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
 
         AppException appException = assertThrows(AppException.class, () -> userService.transfer(transferRequest));
 
         assertEquals(ErrorCode.ACCOUNT_NOT_ACTIVE, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, never()).findByAccountNumberWithLock(any()); //check method transfer dừng lại sớm khi source ko active
         verify(userRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
@@ -589,13 +589,13 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
 
         AppException appException = assertThrows(AppException.class, () -> userService.transfer(transferRequest));
 
         assertEquals(ErrorCode.SELF_TRANSFER_NOT_ALLOWED, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, never()).findByAccountNumberWithLock(any());
         verify(userRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
@@ -613,12 +613,12 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
 
         AppException appException = assertThrows(AppException.class, () -> userService.transfer(transferRequest));
         assertEquals(ErrorCode.INSUFFICIENT_BALANCE_CODE, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, never()).findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber());
         verify(userRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
@@ -635,14 +635,14 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
         when(userRepository.findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber())).thenReturn(Optional.empty());
 
         AppException appException = assertThrows(AppException.class, () -> userService.transfer(transferRequest));
 
         assertEquals(ErrorCode.DESTINATION_ACCOUNT_NOT_EXISTED, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, times(1)).findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber());
         verify(userRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
@@ -661,14 +661,14 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
         when(userRepository.findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber())).thenReturn(Optional.of(destinationUser));
 
         AppException appException = assertThrows(AppException.class, () -> userService.transfer(transferRequest));
 
         assertEquals(ErrorCode.ACCOUNT_NOT_ACTIVE, appException.getErrorCode());
 
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, times(1)).findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber());
         verify(userRepository, never()).save(any());
         verify(applicationEventPublisher, never()).publishEvent(any());
@@ -687,7 +687,7 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
         when(userRepository.findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber())).thenReturn(Optional.of(destinationUser));
 
         BankResponse bankResponse = userService.transfer(transferRequest);
@@ -696,7 +696,7 @@ public class UserServiceImplTest {
         assertEquals(BigDecimal.valueOf(10000), bankResponse.getAccountInfo().getAccountBalance());
         assertEquals(BigDecimal.valueOf(30000), destinationUser.getAccountBalance());
 
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, times(1)).findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber());
         verify(userRepository, times(2)).save(any(User.class));
         verify(applicationEventPublisher, times(1)).publishEvent(any(TransferEmailEvent.class));
@@ -715,7 +715,7 @@ public class UserServiceImplTest {
         SecurityContextHolder.setContext(securityContext);
         when(securityContext.getAuthentication()).thenReturn(authentication);
         when(authentication.getName()).thenReturn("lea@gmail.com");
-        when(userRepository.findUserByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailWithLock("lea@gmail.com")).thenReturn(Optional.of(user));
         when(userRepository.findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber())).thenReturn(Optional.of(destinationUser));
         when(userRepository.save(any(User.class))).thenThrow(new RuntimeException("DB error"));
 
@@ -725,7 +725,7 @@ public class UserServiceImplTest {
 
         // VERIFY - saveTransaction và publishEvent không được gọi khi save thất bại
         verify(userRepository, times(1)).save(any(User.class));
-        verify(userRepository, times(1)).findUserByEmailWithLock("lea@gmail.com");
+        verify(userRepository, times(1)).findByEmailWithLock("lea@gmail.com");
         verify(userRepository, times(1)).findByAccountNumberWithLock(transferRequest.getDestinationAccountNumber());
         verify(transactionService, never()).saveTransaction(any());
         verify(applicationEventPublisher, never()).publishEvent(any());

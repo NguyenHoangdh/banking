@@ -1,5 +1,6 @@
 package com.nghoang.banking.service.impl;
 
+import com.nghoang.banking.config.AccountHelper;
 import com.nghoang.banking.dto.AccountInfo;
 import com.nghoang.banking.dto.ApiResponse;
 import com.nghoang.banking.dto.EmailDetails;
@@ -13,11 +14,15 @@ import com.nghoang.banking.exception.ErrorCode;
 import com.nghoang.banking.mapper.UserMapper;
 import com.nghoang.banking.repository.RoleRepository;
 import com.nghoang.banking.repository.UserRepository;
+import com.nghoang.banking.service.TransactionService;
+import com.nghoang.banking.service.UserService;
 import com.nghoang.banking.utils.AccountUtils;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,7 +44,7 @@ public class UserServiceImpl implements UserService {
     RoleRepository roleRepository;
     PasswordEncoder passwordEncoder;
     ApplicationEventPublisher applicationEventPublisher;
-
+    AccountHelper accountHelper;
     @Override
     @Transactional
     public BankResponse createAccount(UserRequest request) {
@@ -60,7 +65,7 @@ public class UserServiceImpl implements UserService {
         var userRole = roleRepository.findById("USER").orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_EXISTED));
         user.setRoles(new HashSet<>(Set.of(userRole)));
         User savedUser = userRepository.save(user);
-        String accountName = buildAccountName(savedUser); //ngừa other name null sẽ in ra ko đúng tên
+        String accountName = accountHelper.buildAccountName(savedUser); //ngừa other name null sẽ in ra ko đúng tên
         EmailDetails emailDetails = EmailDetails.builder()
                 .recipient(savedUser.getEmail())
                 .subject("ACCOUNT CREATION")
@@ -93,24 +98,12 @@ public class UserServiceImpl implements UserService {
                 .build();
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    @PreAuthorize("hasRole('ADMIN')")
-    public ApiResponse<List<AccountInfo>> getPage(int page, int size) {
-        List<User> users = userRepository.findAll();
-        List<AccountInfo> accountInfos = users.stream().map(userMapper::toAccountInfo).toList();
 
-        return ApiResponse.<List<AccountInfo>>builder()
-                .code(Integer.parseInt(AccountUtils.GET_USER_SUCCESS))
-                .message(AccountUtils.GET_USER_SUCCESS_MESSAGE)
-                .result(accountInfos)
-                .build();
-    }
 
     @Override
     @Transactional
     public BankResponse updateAccount(UserUpdateRequest request) {
-        User user = userRepository.findUserByEmailWithLock(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        User user = userRepository.findByEmailWithLock(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         userMapper.updateUser(user, request);
         if (request.getPassword()!=null && !request.getPassword().isBlank()) {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -120,17 +113,19 @@ public class UserServiceImpl implements UserService {
                 .code(AccountUtils.UPDATE_USER_SUCCESSFUL_CODE)
                 .message(AccountUtils.UPDATE_USER_SUCCESSFUL_MESSAGE)
                 .accountInfo(AccountInfo.builder()
-                        .accountName(buildAccountName(user))
+                        .accountName(accountHelper.buildAccountName(user))
                         .accountBalance(user.getAccountBalance())
                         .accountNumber(user.getAccountNumber())
                         .build())
                 .build();
     }
 
+
+
     @Override
     @Transactional(readOnly = true) //gợi ý cho framework tối ưu hiệu năng và bảo vệ tránh ghi nhầm
     public BankResponse balanceEnquiry() {
-        User user = userRepository.findUserByEmail(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        User user = userRepository.findByEmail(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         if (!user.getStatus().equals("ACTIVE")) {
             throw new AppException(ErrorCode.ACCOUNT_NOT_ACTIVE);
         }
@@ -139,7 +134,7 @@ public class UserServiceImpl implements UserService {
                 .message(AccountUtils.ACCOUNT_FOUND_MESSAGE)
                 .accountInfo(AccountInfo.builder()
                         .accountNumber(user.getAccountNumber())
-                        .accountName(buildAccountName(user))
+                        .accountName(accountHelper.buildAccountName(user))
                         .accountBalance(user.getAccountBalance())
                         .build())
                 .build();
@@ -154,11 +149,25 @@ public class UserServiceImpl implements UserService {
                 .code(AccountUtils.ACCOUNT_FOUND_CODE)
                 .message(AccountUtils.ACCOUNT_FOUND_MESSAGE)
                 .accountInfo(AccountInfo.builder()
-                        .accountName(buildAccountName(user))
+                        .accountName(accountHelper.buildAccountName(user))
                         .build())
                 .build();
-
     }
+
+//    dùng ApiResponse
+//    @Override
+//    @Transactional(readOnly = true)
+//    public ApiResponse<AccountInfo> nameEnquiryTest(EnquiryRequest request) {
+//        User user = userRepository.findByAccountNumber(request.getAccountNumber()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+//        if (!user.getStatus().equals("ACTIVE")) throw new AppException(ErrorCode.ACCOUNT_NOT_ACTIVE);
+//        return ApiResponse.<AccountInfo>builder()
+//                .code(1000)
+//                .message("ok")
+//                .result(AccountInfo.builder()
+//                        .accountName(accountHelper.buildAccountName(user))
+//                        .build())
+//                .build();
+//    }
 
     @Override
     @Transactional
@@ -188,7 +197,7 @@ public class UserServiceImpl implements UserService {
                 .code(AccountUtils.ACCOUNT_CREDITED_SUCCESS)
                 .message(String.format(AccountUtils.ACCOUNT_CREDITED_SUCCESS_MESSAGE, request.getAmount()))
                 .accountInfo(AccountInfo.builder()
-                        .accountName(buildAccountName(user))
+                        .accountName(accountHelper.buildAccountName(user))
                         .accountBalance(user.getAccountBalance())
                         .accountNumber(user.getAccountNumber())
                         .build())
@@ -231,7 +240,7 @@ public class UserServiceImpl implements UserService {
                 .message(String.format(AccountUtils.ACCOUNT_DEBITED_MESSAGE, request.getAmount()))
                 .accountInfo(AccountInfo.builder()
                         .accountBalance(user.getAccountBalance())
-                        .accountName(buildAccountName(user))
+                        .accountName(accountHelper.buildAccountName(user))
                         .accountNumber(user.getAccountNumber())
                         .build())
                 .build();
@@ -242,7 +251,7 @@ public class UserServiceImpl implements UserService {
     //chưa xử lý deadlock tiềm ẩn
     public BankResponse transfer(TransferRequest request) {
         //sourceAccountNumber đã check khi login r nên ko cần check nữa => hiểu thế này là sai, vì nếu ko check thì khi đăng nhập rồi có thể dùng tùy ý accountNumber của user khác => cần lấy thông tin user từ claims ở SecurityContextHolder
-        User sourceAccountUser = userRepository.findUserByEmailWithLock(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        User sourceAccountUser = userRepository.findByEmailWithLock(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         if (!sourceAccountUser.getStatus().equals("ACTIVE")) {
             throw new AppException(ErrorCode.ACCOUNT_NOT_ACTIVE);
         }
@@ -295,17 +304,27 @@ public class UserServiceImpl implements UserService {
                 .message(AccountUtils.TRANSFER_SUCCESSFUL_MESSAGE)
                 .accountInfo(AccountInfo.builder()
                         .accountNumber(sourceAccountNumber)
-                        .accountName(buildAccountName(sourceAccountUser))
+                        .accountName(accountHelper.buildAccountName(sourceAccountUser))
                         .accountBalance(sourceAccountUser.getAccountBalance())
                         .build())
                 .build();
     }
-    private String buildAccountName(User user) {
-        String name = user.getFirstName() + " " + user.getLastName();
-        String other = user.getOtherName();
-//        return name + " " + Objects.toString(other, " ").trim(); //thừa dấu cách nếu other name là null
-        return (other == null || other.isBlank()) ? name : name + " " + other
-                .trim();
+
+
+
+    @Override
+    public ApiResponse<Page<AccountInfo>> findAll(Pageable pageable) {
+        Page<User> userPage = userRepository.findAll(pageable);
+        Page<AccountInfo> accountInfoPage = userPage.map(userMapper::toAccountInfo);
+        return ApiResponse.<Page<AccountInfo>>builder()
+                .code(1000)
+                .message("")
+                .result(accountInfoPage)
+                .build();
     }
+
+//    @Override
+//    public Page<ApiResponse<AccountInfo>> findByEmail(String email, Pageable pageable) {
+//        return null;
 
 }

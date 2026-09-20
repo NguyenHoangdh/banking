@@ -32,6 +32,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, PUBLIC_ENDPOINT).permitAll() //ai cũng vào được
+                        .requestMatchers(HttpMethod.GET, "/api/user/getPage").permitAll()
                         .requestMatchers(SWAGGER_ENDPOINT).permitAll()
                         .anyRequest().authenticated()) //đã login là va được
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

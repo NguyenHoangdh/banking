@@ -2,11 +2,12 @@ package com.nghoang.banking.repository;
 
 import com.nghoang.banking.entity.User;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -19,14 +20,21 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByAccountNumber(String accountNumber);
 
 
-    Optional<User> findUserByEmail(String email);
+    Optional<User> findByEmail(String email);
+
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE u.email = :email")
     //SELECT * FROM users WHERE email = 'hoang@gmail.com' FOR UPDATE; lock để thực hiện phần for update
-    Optional<User> findUserByEmailWithLock(@Param("email") String email);
+    Optional<User> findByEmailWithLock(@Param("email") String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE u.accountNumber = :accountNumber")
     Optional<User> findByAccountNumberWithLock(@Param("accountNumber") String accountNumber);
+
+
+
+
+
+
 }

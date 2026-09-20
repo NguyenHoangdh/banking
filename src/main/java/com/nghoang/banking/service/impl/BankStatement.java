@@ -12,6 +12,7 @@ import com.nghoang.banking.exception.AppException;
 import com.nghoang.banking.exception.ErrorCode;
 import com.nghoang.banking.repository.TransactionRepository;
 import com.nghoang.banking.repository.UserRepository;
+import com.nghoang.banking.service.EmailService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -20,7 +21,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.time.LocalDate;
@@ -42,7 +42,7 @@ public class BankStatement {
 
 
     public List<Transaction> generateStatement(String startDate, String endDate) {
-        User user = userRepository.findUserByEmail(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        User user = userRepository.findByEmail(SecurityContextHolder.getContext().getAuthentication().getName()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         String customerName = (user.getFirstName() + " " + user.getLastName() + " " + Objects.toString(user.getOtherName(),"")).trim();
         LocalDate start = LocalDate.parse(startDate, DateTimeFormatter.ISO_DATE);
         LocalDate end = LocalDate.parse(endDate, DateTimeFormatter.ISO_DATE);

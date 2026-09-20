@@ -5,7 +5,7 @@ import com.nghoang.banking.dto.AccountInfo;
 import com.nghoang.banking.dto.ApiResponse;
 import com.nghoang.banking.dto.request.*;
 import com.nghoang.banking.dto.response.BankResponse;
-import com.nghoang.banking.service.impl.UserService;
+import com.nghoang.banking.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -13,6 +13,10 @@ import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,9 +29,9 @@ import java.util.List;
 public class UserController {
     UserService userService;
 
-    @PostMapping
     @SecurityRequirements
     @Operation(summary = "Tạo tài khoản", description = "API tạo tài khoản người dùng.")
+    @PostMapping
     public BankResponse create(@RequestBody @Valid UserRequest request) {
         return userService.createAccount(request);
     }
@@ -51,12 +55,33 @@ public class UserController {
                 .accountNumber(accountNumber)
                 .build());
     }
+//    @GetMapping("/nameEnquiry1")
+//    public ApiResponse<AccountInfo> nameEnquiry1(@RequestParam String accountNumber) {
+//        return  userService.nameEnquiryTest(EnquiryRequest.builder()
+//                .accountNumber(accountNumber)
+//                .build());
+//    }
 
     @Operation(summary = "Lấy danh sách khách hàng", description = "API xem danh sách khách hàng của ngân hàng.")
     @GetMapping("/all")
     public ApiResponse<List<AccountInfo>> getUsers() {
         return  userService.getAllUsers();
     }
+
+    @GetMapping("/getPage")
+    public ApiResponse<Page<AccountInfo>> getUsers(
+            @RequestParam int page,
+            @RequestParam int size,
+            @RequestParam(defaultValue = "id") String sort,
+            @RequestParam(defaultValue = "desc") String direction
+    ) {
+        Sort.Direction sortDirection = direction.equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Sort sortBy = Sort.by(sortDirection, sort); //(kiểu sx, trường sx)
+        Pageable pageable = PageRequest.of(page, size, sortBy);
+        return  userService.findAll(pageable);
+    }
+
+
 
     @Operation(summary = "Nạp tiền", description = "API thực hiện cộng tiền vào tài khoản.")
     @PostMapping("/credit")
